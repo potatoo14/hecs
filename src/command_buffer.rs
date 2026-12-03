@@ -139,7 +139,7 @@ impl CommandBuffer {
     }
 
     /// Queue an arbitrary operation to be run on a [`World`]
-    pub fn queue(&mut self, f: impl FnOnce(&mut World) + Send + Sync + 'static) {
+    pub fn queue(&mut self, f: impl FnOnce(&mut World) + 'static) {
         self.cmds.push(Cmd::Run(Box::new(f)));
     }
 
@@ -243,9 +243,6 @@ impl CommandBuffer {
     }
 }
 
-unsafe impl Send for CommandBuffer {}
-unsafe impl Sync for CommandBuffer {}
-
 impl Drop for CommandBuffer {
     fn drop(&mut self) {
         self.clear();
@@ -340,7 +337,7 @@ enum Cmd {
     SpawnOrInsert(EntityIndex),
     Remove(RemovedComps),
     Despawn(Entity),
-    Run(Box<dyn FnOnce(&mut World) + Send + Sync + 'static>),
+    Run(Box<dyn FnOnce(&mut World) + 'static>),
 }
 
 #[cfg(test)]
@@ -432,9 +429,9 @@ mod tests {
     #[cfg(feature = "std")]
     #[test]
     fn ownership_sanity() {
-        use std::sync::Arc;
+        use std::rc::Rc;
 
-        let refcount = Arc::new(());
+        let refcount = Rc::new(());
 
         let mut world = World::new();
         let entity = world.spawn(());
@@ -442,12 +439,12 @@ mod tests {
         {
             let mut cmd = CommandBuffer::new();
             cmd.insert_one(entity, refcount.clone());
-            assert_eq!(Arc::strong_count(&refcount), 2);
+            assert_eq!(Rc::strong_count(&refcount), 2);
             cmd.run_on(&mut world);
         }
-        assert_eq!(Arc::strong_count(&refcount), 2);
+        assert_eq!(Rc::strong_count(&refcount), 2);
 
         world.despawn(entity).unwrap();
-        assert_eq!(Arc::strong_count(&refcount), 1);
+        assert_eq!(Rc::strong_count(&refcount), 1);
     }
 }

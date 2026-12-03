@@ -88,7 +88,7 @@ impl World {
     /// statically known. To spawn an entity with only one component, use a one-element tuple like
     /// `(x,)`.
     ///
-    /// Any type that satisfies `Send + Sync + 'static` can be used as a component.
+    /// Any type that satisfies `'static` can be used as a component.
     ///
     /// # Example
     /// ```
@@ -1024,9 +1024,6 @@ impl World {
     }
 }
 
-unsafe impl Send for World {}
-unsafe impl Sync for World {}
-
 impl Default for World {
     fn default() -> Self {
         Self::new()
@@ -1109,12 +1106,12 @@ impl From<NoSuchEntity> for QueryOneError {
     }
 }
 
-/// Types that can be components, implemented automatically for all `Send + Sync + 'static` types
+/// Types that can be components, implemented automatically for all `'static` types
 ///
-/// This is just a convenient shorthand for `Send + Sync + 'static`, and never needs to be
+/// This is just a convenient shorthand for `'static`, and never needs to be
 /// implemented manually.
-pub trait Component: Send + Sync + 'static {}
-impl<T: Send + Sync + 'static> Component for T {}
+pub trait Component: 'static {}
+impl<T: 'static> Component for T {}
 
 /// Iterator over all of a world's entities
 pub struct Iter<'a> {
@@ -1134,9 +1131,6 @@ impl<'a> Iter<'a> {
         }
     }
 }
-
-unsafe impl Send for Iter<'_> {}
-unsafe impl Sync for Iter<'_> {}
 
 impl<'a> Iterator for Iter<'a> {
     type Item = EntityRef<'a>;

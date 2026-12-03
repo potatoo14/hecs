@@ -74,9 +74,6 @@ pub struct ColumnBatchBuilder {
     pub(crate) archetype: Option<Archetype>,
 }
 
-unsafe impl Send for ColumnBatchBuilder {}
-unsafe impl Sync for ColumnBatchBuilder {}
-
 impl ColumnBatchBuilder {
     /// Create a batch for *exactly* `size` entities with certain component types
     pub fn new(ty: ColumnBatchType, size: u32) -> Self {
@@ -261,39 +258,39 @@ mod tests {
     #[test]
     #[cfg(feature = "std")]
     fn dropping_builder_drops_elements() {
-        use std::sync::Arc;
+        use std::rc::Rc;
 
         let mut types = ColumnBatchType::new();
-        types.add::<Arc<()>>();
+        types.add::<Rc<()>>();
         let builder = types.into_batch(1);
-        let value = Arc::new(());
+        let value = Rc::new(());
         builder
-            .writer::<Arc<()>>()
+            .writer::<Rc<()>>()
             .unwrap()
             .push(value.clone())
             .unwrap();
-        assert_eq!(Arc::strong_count(&value), 2);
+        assert_eq!(Rc::strong_count(&value), 2);
         drop(builder);
-        assert_eq!(Arc::strong_count(&value), 1);
+        assert_eq!(Rc::strong_count(&value), 1);
     }
 
     #[test]
     #[cfg(feature = "std")]
     fn build_error_drops_elements() {
-        use std::sync::Arc;
+        use std::rc::Rc;
         let mut ty = ColumnBatchType::new();
-        ty.add::<Arc<()>>();
+        ty.add::<Rc<()>>();
         ty.add::<u32>();
 
         let builder = ty.into_batch(2);
-        let value = Arc::new(());
+        let value = Rc::new(());
         {
-            let mut writer = builder.writer::<Arc<()>>().unwrap();
+            let mut writer = builder.writer::<Rc<()>>().unwrap();
             writer.push(value.clone()).unwrap();
             writer.push(value.clone()).unwrap();
         }
         assert!(builder.build().is_err());
-        assert_eq!(Arc::strong_count(&value), 1);
+        assert_eq!(Rc::strong_count(&value), 1);
     }
 
     #[test]
